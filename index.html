@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mappa Praga</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#fff;color:#1d1d1f}
+  .top{padding:12px 12px 6px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{font-size:14px;color:#555;margin:0 0 8px}
+  .riga{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+  .tit{font-size:13px;font-weight:bold;color:#555;width:62px}
+  .leg{display:inline-flex;align-items:center;gap:6px;border:1px solid #ccc;background:#fff;border-radius:20px;padding:6px 11px;font-size:14px;cursor:pointer;color:#1d1d1f}
+  .leg.off{opacity:.35;text-decoration:line-through}
+  .pallino{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:13px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+  .conta{font-size:13px;color:#555;margin:0 0 6px}
+  #mappa{height:560px;width:100%}
+  .pin{position:relative}
+  .pin .pallino{width:32px;height:32px;font-size:17px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+  .pin .ok{position:absolute;right:-6px;top:-6px;background:#16a34a;color:#fff;border-radius:50%;width:18px;height:18px;font-size:12px;line-height:18px;text-align:center;border:2px solid #fff}
+  .pop h3{margin:0 0 2px;font-size:16px}
+  .pop .cat{font-size:12px;font-weight:bold;margin-bottom:4px}
+  .tag{display:inline-block;font-size:12px;font-weight:bold;border-radius:10px;padding:2px 8px;margin:2px 4px 2px 0;background:#f1f1f1}
+  .pop p{margin:4px 0;font-size:13px;line-height:1.4}
+  .pop a.gm{display:inline-block;margin:6px 0;padding:7px 10px;background:#1a73e8;color:#fff;border-radius:6px;text-decoration:none;font-size:13px}
+  .pop label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:bold;margin-top:6px}
+  .pop input[type=checkbox]{width:20px;height:20px}
+  .pop textarea{width:100%;min-height:60px;font-size:14px;margin-top:4px;padding:6px;border:1px solid #ccc;border-radius:6px}
+  .info{padding:10px 12px;font-size:13px;color:#444;line-height:1.5}
+  .walk{display:inline-block;font-size:12px;font-weight:bold;border-radius:10px;padding:2px 8px;margin:2px 0;background:#e8f0fe;color:#1a4fb5}
+  .isic{background:#e7f6ec;border-left:4px solid #16a34a;padding:6px 8px;border-radius:4px;font-weight:bold}
+  .entry{background:#f3eefe;border-left:4px solid #7b3fe4;padding:6px 8px;border-radius:4px;font-size:13px;line-height:1.45;margin:4px 0}
+  .pin .isicb{position:absolute;left:-7px;bottom:-6px;background:#16a34a;color:#fff;border-radius:8px;font-size:9px;font-weight:bold;padding:1px 3px;border:1.5px solid #fff}
+  .tip{background:#fff8e1;border-left:4px solid #f5b400;padding:6px 8px;border-radius:4px}
+  .pop a.gm2{background:#fff;color:#1a73e8;border:1px solid #1a73e8;margin-left:4px}
+  .giri{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0}
+  .giro{border:2px solid #333;background:#fff;border-radius:20px;padding:7px 12px;font-size:14px;font-weight:bold;cursor:pointer}
+  .giro.attivo{background:#333;color:#fff}
+  #giroInfo{padding:6px 12px 0;font-size:13px;color:#333;line-height:1.5}
+  .num{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#111;color:#fff;font-size:12px;font-weight:bold;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .extra{padding:0 12px 12px}
+  details{border:1px solid #ddd;border-radius:10px;margin-top:8px;background:#fafafa}
+  summary{padding:12px;font-weight:bold;font-size:15px;cursor:pointer}
+  details .in{padding:0 12px 12px;font-size:14px;line-height:1.5}
+  .conv{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .conv input{width:110px;font-size:18px;padding:8px;border:1px solid #bbb;border-radius:8px}
+  table.frasi{border-collapse:collapse;width:100%}
+  table.frasi td{border-bottom:1px solid #e5e5e5;padding:6px 4px;vertical-align:top}
+  table.frasi td:first-child{font-weight:bold;width:50%}
+  .gioco{border:3px solid #111;border-radius:12px;padding:12px;background:#fff}
+  .gioco h2{margin:0 0 4px;font-size:20px}
+  .gioco select,.gioco input[type=text]{font-size:16px;padding:8px;border:1px solid #bbb;border-radius:8px;width:100%}
+  .players{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+  .pl{border:1px solid #ddd;border-radius:10px;padding:10px;background:#fafafa}
+  .pl .top2{display:flex;gap:8px;align-items:center}
+  .pl .pt{font-size:22px;font-weight:bold;min-width:60px;text-align:right}
+  .draw{width:100%;margin-top:8px;padding:12px;font-size:16px;font-weight:bold;border:0;border-radius:10px;background:#d6247a;color:#fff;cursor:pointer}
+  .card{margin-top:8px;padding:12px;border-radius:10px;background:#fff3c4;font-size:16px;line-height:1.4;font-weight:bold}
+  .card small{display:block;font-weight:normal;color:#555;margin-top:4px}
+  .esito{display:flex;gap:8px;margin-top:8px}
+  .esito button{flex:1;padding:10px;font-size:15px;font-weight:bold;border-radius:8px;border:0;cursor:pointer}
+  .ok2{background:#16a34a;color:#fff}.ko2{background:#ddd;color:#111}
+  .storia{font-size:13px;color:#444;margin-top:10px;max-height:160px;overflow:auto}
+  .pop button.sfida{display:block;width:100%;margin-top:8px;padding:9px;border:0;border-radius:8px;background:#d6247a;color:#fff;font-weight:bold;font-size:14px;cursor:pointer}
+  .rank{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .rank .nm{width:110px;font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rank .bar{flex:1;background:#eee;border-radius:8px;height:26px;position:relative;overflow:hidden}
+  .rank .bar span{position:absolute;left:0;top:0;bottom:0;background:#d6247a;border-radius:8px}
+  .rank .bar b{position:relative;padding-left:8px;line-height:26px;font-size:14px}
+  .rank .adj{display:flex;gap:4px}.rank .adj button{width:34px;height:30px;border:1px solid #ccc;border-radius:6px;background:#fff;font-weight:bold;cursor:pointer}
+  .rank small{display:block;font-size:12px;color:#666;margin-left:118px;margin-top:-2px}
+  .hrow{border-bottom:1px solid #eee;padding:6px 0;font-size:13px}
+  .hrow .act{display:none;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .hrow.edit .act{display:flex}
+  .hrow .act button,.hrow .pen{border:1px solid #ccc;background:#fff;border-radius:6px;padding:4px 8px;font-size:13px;cursor:pointer}
+  .vote{margin-top:8px;padding:10px;border-radius:10px;background:#eef4ff}
+  .vote .vr{display:flex;align-items:center;gap:4px;margin:6px 0;flex-wrap:wrap}
+  .vote .vr b{width:100%;font-size:14px}
+  .vote .vr button{width:42px;height:42px;border-radius:50%;border:2px solid #1a73e8;background:#fff;font-size:17px;font-weight:bold;cursor:pointer}
+  .vote .vr button.sel{background:#1a73e8;color:#fff}
+  .wa{display:inline-block;margin:6px 0;padding:10px 14px;border-radius:8px;background:#25d366;color:#fff;font-weight:bold;text-decoration:none}
+  #imp{width:100%;min-height:60px;font-size:14px;padding:8px;border:1px solid #bbb;border-radius:8px}
+  .ov{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px}
+  .ov[hidden]{display:none}
+  .box{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;max-height:95vh;overflow:auto;text-align:center}
+  .box h2{margin:0 0 6px;font-size:22px}
+  .box .luogo{font-size:14px;color:#666;margin-bottom:10px}
+  .box .sf{font-size:20px;font-weight:bold;line-height:1.35;background:#fff3c4;border-radius:12px;padding:16px;margin:10px 0}
+  .big{display:block;width:100%;padding:16px;margin:8px 0;font-size:18px;font-weight:bold;border:0;border-radius:12px;cursor:pointer;color:#fff;background:#d6247a}
+  .big.verde{background:#16a34a}.big.grigio{background:#e5e5e5;color:#111}
+  .stelle{margin:12px 0;text-align:left}
+  .stelle b{display:block;font-size:15px;margin-bottom:4px}
+  .stelle .row{display:flex;justify-content:space-between}
+  .stelle button{border:0;background:none;font-size:26px;padding:0 1px;cursor:pointer;color:#ccc;line-height:1}
+  .stelle button.on{color:#f5b400}
+  .stelle .n{font-size:13px;color:#666}
+  .mio-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .mio-pt{font-size:28px;font-weight:bold}
+  .item{border:1px solid #e5e5e5;border-radius:10px;margin:8px 0;overflow:hidden}
+  .ihead{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:12px;border:0;background:#fafafa;font-size:15px;text-align:left;cursor:pointer}
+  .idet{padding:4px 12px 12px;font-size:14px}
+  .idet p{margin:6px 0}
+  .vriga{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-weight:bold}
+  .vriga .st{color:#f5b400;white-space:nowrap}
+  .hist div{border-bottom:1px solid #eee;padding:6px 0;font-size:13px;text-align:left}
+  .me-dot{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.4),0 0 12px rgba(26,115,232,.8)}
+  .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding:10px 12px}
+  .tools button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border:1px solid #ddd;border-radius:12px;background:#fff;font-size:24px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .tools button span{font-size:12px;font-weight:bold;color:#222}
+  .ruota{font-size:24px;font-weight:bold;min-height:70px;display:flex;align-items:center;justify-content:center;background:#f3eefe;border-radius:12px;padding:10px;margin:10px 0}
+  .lst button{display:flex;justify-content:space-between;width:100%;padding:12px;margin:6px 0;border:1px solid #e5e5e5;border-radius:10px;background:#fafafa;font-size:15px;text-align:left;cursor:pointer;gap:8px}
+  .frm{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin:10px 0}
+  .frm label{font-size:13px;font-weight:bold;color:#444}
+  .frm input,.frm select{width:100%;font-size:18px;padding:10px;border:1px solid #bbb;border-radius:8px}
+  .ris{font-size:26px;font-weight:bold;margin:10px 0}
+  .qk{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .qk button{padding:10px 12px;border-radius:20px;border:1px solid #ccc;background:#fff;font-size:14px;font-weight:bold;cursor:pointer}
+  .barra{height:14px;background:#eee;border-radius:8px;overflow:hidden;margin:6px 0}.barra span{display:block;height:100%;background:#16a34a}
+  .giorni{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+  .giorni div{background:#eef4ff;border-radius:10px;padding:8px 4px;font-size:13px}
+  .giorni b{display:block;font-size:26px}
+  .cd{background:#111;color:#fff;border-radius:12px;padding:12px;margin:8px 0}
+  .cd b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+  .taxi{font-size:28px;font-weight:bold;line-height:1.2;background:#111;color:#fff;padding:16px;border-radius:10px;text-align:center}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Praga 20–23 dicembre</h1>
+  <p class="sub">Tocca i filtri per scegliere cosa vedere, poi tocca un'icona sulla mappa.</p>
+  <div class="riga"><span class="tit">Tipo</span><span id="fCat" style="display:contents"></span></div>
+  <div class="riga"><span class="tit">Prezzo</span><span id="fPrezzo" style="display:contents"></span></div>
+  <div class="riga"><span class="tit">Stile</span><span id="fStile" style="display:contents"></span></div>
+  <div class="riga"><span class="tit">Extra</span><span id="fExtra" style="display:contents"></span></div>
+  <p class="conta" id="conta"></p>
+</div>
+<div class="giri" id="giri"></div>
+<div id="giroInfo"></div>
+<div style="padding:8px 12px 0"><button id="gps" class="giro" style="border-color:#1a73e8;color:#1a73e8">📍 Mostra dove sono</button> <span id="gpsMsg" style="font-size:13px;color:#555"></span></div>
+<div id="mappa" style="margin-top:8px"></div>
+<div id="ov" class="ov" hidden></div>
+<div class="tools" id="tools">
+  <button data-t="ruota">🎡<span>Dove andiamo?</span></button>
+  <button data-t="vicino">📍<span>Vicino a me</span></button>
+  <button data-t="conto">🧾<span>Dividi il conto</span></button>
+  <button data-t="spese">💰<span>Le mie spese</span></button>
+  <button data-t="meteo">🌦️<span>Meteo Praga</span></button>
+  <button data-t="count">⏳<span>Countdown</span></button>
+  <button data-t="casa">🏠<span>Torna a casa</span></button>
+</div>
+<div class="extra">
+  <div class="gioco" id="gioco">
+    <h2>🎲 Sfide</h2>
+    <div id="mio"></div>
+  </div>
+  <details open><summary>🎓 Tessera ISIC: dove conviene usarla</summary><div class="in">
+    <p><b>Come usarla:</b> mostrate la tessera dall'app ISIC insieme a un documento d'identità vero. Sulla mappa i posti con sconto hanno l'etichetta verde "ISIC", e in alto c'è il filtro "Solo con sconto ISIC".</p>
+    <table class="frasi">
+      <tr><td>Duplex</td><td>Ingresso gratis da domenica a mercoledì, cioè tutte e tre le vostre sere, più uno sconto sui drink (importo non indicato). Prendete il biglietto studenti gratis su duplex.cz ed entrate prima delle 23.</td></tr>
+      <tr><td>Karlovy Lázně</td><td>Martedì "Student Tuesday": gratis fino alle 23 con tesserino studente, poi 100 Kč. Non è chiaro se valga la ISIC straniera: provate.</td></tr>
+      <tr><td>Café 80's</td><td>10% su cibo e drink, 20% sul Cuba Libre XXL.</td></tr>
+      <tr><td>LEVELS Prague</td><td>20% su giochi, cibo e drink, tutti i giorni.</td></tr>
+      <tr><td>Castello di Praga</td><td>Biglietto ridotto per studenti fino a 26 anni: 300 Kč invece di 450. Chiedete alla cassa se accettano la ISIC.</td></tr>
+    </table>
+    <p><b>Piano consigliato:</b> domenica e lunedì Duplex gratis; martedì scegliete tra Duplex (gratis con ISIC) e Karlovy Lázně (gratis fino alle 23 nel "Student Tuesday").</p>
+  </div></details>
+  <details><summary>🚕 Portami a casa (mostralo al tassista)</summary><div class="in">
+    <div class="taxi">Prosím, Václavské náměstí<br>Praha 1</div>
+    <p>"Per favore, Piazza Venceslao" (il numero civico ditelo a voce). Di notte meglio Bolt dall'app: vedi il prezzo prima di salire. Per tornare a piedi tocca "Indicazioni a piedi" nella scheda di Casa.</p>
+  </div></details>
+  <details><summary>💱 Convertitore euro ↔ corone</summary><div class="in">
+    <div class="conv"><input id="eur" type="number" inputmode="decimal" value="10"> € =<input id="czk" type="number" inputmode="decimal" value="240"> Kč</div>
+    <p>Cambio usato: 1 € = <input id="cambio" type="number" step="0.1" value="24" style="width:70px;font-size:14px;padding:4px"> corone (puoi cambiarlo). Una birra da 60 Kč sono circa 2,50 €.</p>
+  </div></details>
+  <details><summary>🗣️ Frasi utili in ceco</summary><div class="in"><p style="margin:0 0 6px;font-size:13px;color:#555">Tra parentesi c'è come si legge, scritto all'italiana. L'accento cade sempre sulla prima sillaba; le vocali doppie si allungano; "ř" è un suono a metà tra "r" e "sg" (quasi "rsc").</p><table class="frasi">
+    <tr><td>Dobrý den<br><small>(dòbri den)</small></td><td>Buongiorno (si dice entrando nei locali)</td></tr>
+    <tr><td>Ahoj<br><small>(àhoi)</small></td><td>Ciao (tra amici)</td></tr>
+    <tr><td>Jedno pivo, prosím<br><small>(ièdno pìvo, pròsiim)</small></td><td>Una birra, per favore</td></tr>
+    <tr><td>Tři piva, prosím<br><small>(tršci pìva, pròsiim)</small></td><td>Tre birre, per favore</td></tr>
+    <tr><td>Na zdraví!<br><small>(na sdràvii)</small></td><td>Salute! (guardatevi negli occhi quando brindate)</td></tr>
+    <tr><td>Děkuji<br><small>(diekùii)</small></td><td>Grazie</td></tr>
+    <tr><td>Zaplatíme, prosím<br><small>(zàplatiime, pròsiim)</small></td><td>Il conto, per favore</td></tr>
+    <tr><td>Platím kartou<br><small>(plàtiim kàrtou)</small></td><td>Pago con la carta</td></tr>
+    <tr><td>Kolik to stojí?<br><small>(kòlik to stòii)</small></td><td>Quanto costa?</td></tr>
+    <tr><td>Nemluvím česky<br><small>(nèmluviim cèski)</small></td><td>Non parlo ceco</td></tr>
+  </table>
+  <p style="margin:14px 0 4px"><b>😉 Per fare conoscenza</b> (tra ragazzi si dà del tu)</p>
+  <table class="frasi">
+    <tr><td>Ahoj, jak se máš?<br><small>(àhoi, iàk se màsh)</small></td><td>Ciao, come stai?</td></tr>
+    <tr><td>Jak se jmenuješ?<br><small>(iàk se ìmenuiesh)</small></td><td>Come ti chiami?</td></tr>
+    <tr><td>Jmenuju se Federico<br><small>(ìmenuiu se federico)</small></td><td>Mi chiamo Federico</td></tr>
+    <tr><td>Jsme z Itálie<br><small>(sme s ìtalie)</small></td><td>Siamo italiani (funziona sempre)</td></tr>
+    <tr><td>Mluvíš anglicky?<br><small>(mlùvish ànglitski)</small></td><td>Parli inglese?</td></tr>
+    <tr><td>Můžu tě pozvat na drink?<br><small>(mùgiu tie pòsvat na drink)</small></td><td>Posso offrirti da bere?</td></tr>
+    <tr><td>Chceš si zatančit?<br><small>(chtsesh si zàtanccit)</small></td><td>Vuoi ballare?</td></tr>
+    <tr><td>Máš krásný úsměv<br><small>(màsh kràsni ùsmieu)</small></td><td>Hai un bel sorriso</td></tr>
+    <tr><td>Co doporučuješ v Praze?<br><small>(tso dòporuciuiesh f pràze)</small></td><td>Cosa mi consigli a Praga? (ottimo per attaccare bottone)</td></tr>
+    <tr><td>Dáš mi svůj Instagram?<br><small>(dàash mi svùui ìnstagram)</small></td><td>Mi dai il tuo Instagram?</td></tr>
+    <tr><td>Rád jsem tě poznal<br><small>(ràad sem tie pòznal)</small></td><td>Piacere di averti conosciuta</td></tr>
+    <tr><td>Užij si večer!<br><small>(ùgii si vècer)</small></td><td>Goditi la serata! (per salutare con stile, anche se ti dice di no)</td></tr>
+  </table>
+  <p>A Praga quasi tutti i ragazzi parlano inglese: una frase in ceco per rompere il ghiaccio fa colpo, poi si continua in inglese.</p>
+  <p>Nei pub il cameriere segna le vostre birre con delle stanghette su un foglietto sul tavolo: non spostatelo, è il vostro conto. Quando il bicchiere sta per finire ne arriva un altro senza chiederlo: se non lo volete, mettete il sottobicchiere sopra il bicchiere.</p>
+  </div></details>
+  <details open><summary>🆘 Numeri utili ed emergenze</summary><div class="in"><table class="frasi">
+    <tr><td>112</td><td>Emergenze, qualsiasi tipo (rispondono anche in inglese)</td></tr>
+    <tr><td>155</td><td>Ambulanza</td></tr>
+    <tr><td>158</td><td>Polizia · 156 polizia municipale · 150 vigili del fuoco</td></tr>
+    <tr><td>+39 06 36225</td><td><b>Farnesina – Unità di Crisi</b>, attiva 24 ore su 24 per gli italiani in emergenza all'estero</td></tr>
+    <tr><td>+420 603 517 770</td><td><b>Ambasciata d'Italia, reperibilità per emergenze</b> (fuori orario)</td></tr>
+    <tr><td>+420 233 080 111</td><td>Ambasciata d'Italia, centralino. Nerudova 20, Malá Strana. Sportello: lun, mer–ven 9–12; mar 9–12 e 14:30–16. Per documenti persi o rubati si va lì</td></tr>
+    <tr><td>+420 224 438 590</td><td>Pronto soccorso Ospedale Motol</td></tr>
+    <tr><td>1221</td><td>Linea sanitaria del Ministero della Salute ceco, anche in inglese</td></tr>
+    <tr><td>+420 221 776 600</td><td>Hotel Ventana (chiavi) · anche +420 777 492 492</td></tr>
+  </table>
+  <p>Con la tessera sanitaria italiana (TEAM) avete le cure urgenti nel sistema pubblico ceco. Prima di partire potete registrare il viaggio su dovesiamonelmondo.it o con l'app dell'Unità di Crisi: i dati servono solo in caso di emergenza.</p>
+  </div></details>
+</div>
+<div class="info">
+  <b>Prezzo</b> (a testa, per bere): € = economico, fino a ~15 € a sera · €€ = medio, 15–35 € · €€€ = caro, cocktail da 10 € in su.<br>
+  <b>Stile:</b> Underground = alternativo, locali, poco turistico · Classico = il locale "normale", misto · Esclusivo = elegante, curato, più caro.<br>
+  I filtri di prezzo e stile valgono per i locali; mercatini e cose da vedere si filtrano solo con "Tipo".<br>
+  <b>Ricordate:</b> Duplex gratis per studenti entrando prima delle 23 (ISIC + documento vero, niente scarpe sportive) · pagate sempre in corone · chi vi ferma per strada proponendo "night club": tirate dritto.<br>
+  Prezzi indicativi, stimati: controllate sul posto. 1 € ≈ 24 corone. Spunte e note restano sul telefono di chi le scrive.
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+var CAT={
+  base:{n:"Casa",c:"#222222",e:"🏠"},
+  club:{n:"Discoteche",c:"#d6247a",e:"🎵"},
+  alt:{n:"Locali particolari",c:"#7b3fe4",e:"⭐"},
+  cock:{n:"Cocktail bar",c:"#0f9a8f",e:"🍸"},
+  roof:{n:"Terrazze",c:"#ef7d18",e:"🌇"},
+  pub:{n:"Pub e birrerie",c:"#c99a06",e:"🍺"},
+  mkt:{n:"Mercatini",c:"#d9342b",e:"🎄"},
+  see:{n:"Da vedere",c:"#2563d8",e:"🏰"},
+  info:{n:"Ambasciata",c:"#008c45",e:"🇮🇹"}
+};
+var PREZZO={1:"€",2:"€€",3:"€€€"};
+var STILE={u:"Underground",c:"Classico",e:"Esclusivo"};
+var P=[["Casa – Piazza Venceslao", "base", 50.0815, 14.4278, "Il vostro appartamento.", "—", "Check-in dalle 15", "Václavské náměstí, Praha", 0, ""], ["Hotel Ventana", "base", 50.08746, 14.42334, "Qui prendete le chiavi, pagate la cauzione e lasciate i bagagli la mattina del 20.", "—", "Aperto 24 ore", "Hotel Ventana, Štupartská 2, Praha", 0, ""], ["Duplex", "club", 50.08258, 14.42657, "Discoteca sul tetto con terrazze sulla piazza, a 3 minuti da casa. Dom Sunday Funday, lun Magic Monday, mar Tuesday Music Therapy.", "Ingresso gratis per studenti entro le 23. Drink 5–10 €. Sera: 25–45 €", "22:00–04:30", "Duplex, Václavské náměstí 21, Praha", 2, "e"], ["Karlovy Lázně", "club", 50.08539, 14.4139, "La discoteca a 5 piani sotto il Ponte Carlo, un genere per piano: commerciale, anni 80 e 90, hip hop. Molto turistica.", "Ingresso 10–13 €. Sera: 30–50 €", "22:00–04:00", "Karlovy Lázně, Smetanovo nábřeží 198, Praha", 2, "c"], ["EPIC Prague", "club", 50.08992, 14.42781, "Discoteca grande vicino a Náměstí Republiky: EDM, house e la domenica hip hop e reggaeton. Lunedì e martedì è chiusa: tra le vostre sere c'è solo domenica.", "Ingresso circa 10–15 €. Sera: 30–50 €", "Dom 22:00–05:00 (lun–mar chiuso)", "EPIC Prague, Revoluční 3, Praha", 2, "c"], ["M1 Lounge", "club", 50.08943, 14.42321, "Club piccolo di R&B e hip hop dietro la Città Vecchia, molto pieno e con buttafuori severi. Lunedì e martedì è chiuso.", "Sera: 30–50 €", "Dom 22:00–04:00 (lun–mar chiuso)", "M1 Lounge, Masná 1, Praha", 2, "c"], ["Vzorkovna Dog Bar", "alt", 50.08173, 14.41593, "Labirinto sotterraneo con 9 bar, biliardo, calcio balilla, karaoke e musica dal vivo. Il posto più amato dai giovani. Solo contanti: carichi almeno 400 corone su un braccialetto.", "Ricarica minima circa 17 €. Sera: 20–35 €", "21:00–03:00", "Vzorkovna Dog Bar, Národní 11, Praha", 1, "u"], ["Cross Club", "alt", 50.10821, 14.44327, "Club alternativo pieno di sculture di rottami e luci, musica drum and bass e techno. Fuori dal centro, in metro C fino a Nádraží Holešovice.", "Birra circa 2,5 €. Sera: 20–35 €", "Tutti i giorni fino alle 4–5", "Cross Club, Plynární 23, Praha", 1, "u"], ["Hemingway Bar", "cock", 50.07931, 14.41629, "Uno dei cocktail bar più premiati d'Europa, elegante e tranquillo. In gruppo conviene prenotare.", "Cocktail circa 10–14 €. Un giro: 25–30 €", "17:00–01:00", "Hemingway Bar, Opatovická 3, Praha", 3, "e"], ["Anonymous Bar", "cock", 50.08535, 14.42008, "Cocktail bar a tema 'V per Vendetta': il menu si legge con la luce UV e i drink arrivano con sorprese. Prenotate.", "Cocktail circa 10–14 €. Un giro: 25–30 €", "17:00–02:00", "Anonymous Bar, Michalská 12, Praha", 3, "e"], ["Black Angel's Bar", "cock", 50.0865, 14.4202, "Cantina gotica sotto Piazza della Città Vecchia, atmosfera da proibizionismo anni '30.", "Cocktail circa 10–14 €. Un giro: 25–30 €", "17:00–03:00", "Black Angel's Bar, Staroměstské náměstí 29, Praha", 3, "e"], ["The Alchemist Bar", "cock", 50.08462, 14.42301, "Cocktail scenografici con fumo e fiamme, a 5 minuti da casa.", "Cocktail circa 10–14 €. Un giro: 25–30 €", "18:00–02:00", "The Alchemist Bar, Provaznická 1, Praha", 3, "e"], ["Beyond The Bar", "cock", 50.08458, 14.4164, "Cocktail bar piccolo e intimo nella Città Vecchia.", "Cocktail circa 10–14 €. Un giro: 25–30 €", "18:00–01:00", "Beyond The Bar, Liliová 3, Praha", 3, "e"], ["Lost & Found Bar", "cock", 50.07763, 14.4231, "Cocktail bar nascosto, tra i più apprezzati della città. A 10 minuti a piedi da casa.", "Cocktail circa 10–14 €. Un giro: 25–30 €", "17:00–24:00", "Lost & Found Bar, Žitná 11, Praha", 3, "e"], ["L'Fleur", "cock", 50.08965, 14.42169, "Cocktail bar elegante in stile Belle Époque.", "Cocktail circa 10–14 €. Un giro: 25–30 €", "18:00–02:00", "L'Fleur, V Kolkovně 5, Praha", 3, "e"], ["Fly Vista", "roof", 50.0824, 14.41991, "Terrazza all'ottavo piano del palazzo Máj con vista a 360° su Praga. Cara: un solo drink al tramonto.", "Drink circa 12–16 €. Un drink: 15 €", "Fino all'1", "Fly Vista, Národní 26, Praha", 3, "e"], ["Casablanca Sky Bar", "roof", 50.0926, 14.41961, "Terrazza sul fiume con DJ e vista sui ponti.", "Drink circa 10–14 €. Un drink: 12–15 €", "17:00–02:00", "Casablanca Sky Bar, náměstí Curieových 1, Praha", 3, "e"], ["Lokál Dlouhááá", "pub", 50.09069, 14.42576, "La birreria più sicura: Pilsner dal tank e cucina ceca economica. Domenica chiude alle 22.", "Birra 2,5–3,5 €. Cena con birre: 15–20 €", "11:00–24:00", "Lokál Dlouhááá, Dlouhá 33, Praha", 1, "c"], ["U Kunštátů", "pub", 50.08546, 14.41699, "Birre artigianali ceche in una cantina antica: ottimo per assaggiarne tante.", "Birra 3–4 €. Sera: 12–18 €", "Dal pomeriggio alle 23", "U Kunštátů, Řetězová 3, Praha", 2, "c"], ["U Zlatého tygra", "pub", 50.08586, 14.41805, "Pub storico da Pilsner, dove Havel portò Clinton. Solo contanti, apre alle 15 e si riempie subito.", "Birra circa 3 €. Sera: 10–15 €", "15:00–23:00", "U Zlatého tygra, Husova 17, Praha", 1, "c"], ["U Medvídků", "pub", 50.08289, 14.41882, "Birrificio storico con birre della casa: prendete la degustazione e il gulasch.", "Birra 3–4 €. Pranzo con birra: 15–20 €", "11:30–23:00", "U Medvídků, Na Perštýně 7, Praha", 2, "c"], ["U Dvou koček", "pub", 50.08359, 14.42045, "Birreria con birra prodotta in casa, buona per un pranzo veloce.", "Birra circa 3 €. Pranzo: 12–15 €", "11:00–23:00", "U Dvou koček, Uhelný trh 10, Praha", 2, "c"], ["U Fleků", "pub", 50.0788, 14.417, "Birreria del 1499 con la sua birra scura. Turistica e più cara. Rifiutate gli shot portati al tavolo senza chiederli: si pagano.", "Birra 4–5 €. Sera: 15–20 €", "10:00–23:00", "U Fleků, Křemencova 11, Praha", 2, "c"], ["Strahov Monastery Brewery", "pub", 50.08685, 14.38836, "Birrificio dentro un monastero: la sosta perfetta dopo il Castello.", "Birra circa 3,5 €. Pranzo: 15–20 €", "10:00–22:00", "Klášterní pivovar Strahov, Strahovské nádvoří 301, Praha", 2, "c"], ["Vinohradský pivovar", "pub", 50.07532, 14.4576, "Birrificio di quartiere con prezzi da praghesi e niente turisti. Si arriva in tram.", "Birra 2,5–3,5 €. Cena: 12–18 €", "11:00–24:00", "Vinohradský pivovar, Korunní 106, Praha", 1, "c"], ["Mercatino della Città Vecchia", "mkt", 50.08757, 14.42119, "Il mercatino più bello, con l'albero e l'Orologio. Di sera è magico, ma è il più caro.", "Vin brulé 4–5,5 €. Giro: 10–15 €", "10:00–22:00", "Staroměstské náměstí, Praha", 0, ""], ["Mercatino di Piazza Venceslao", "mkt", 50.08386, 14.42401, "Sotto casa, comodo per un vin brulé prima del Duplex.", "Vin brulé circa 4 €. Giro: 8–12 €", "10:00–22:00", "Václavské náměstí, Praha", 0, ""], ["Mercatino di Náměstí Míru", "mkt", 50.07531, 14.43608, "Il mercatino dei praghesi, più economico e meno affollato.", "Vin brulé 3–4 €. Giro: 6–10 €", "Pomeriggio e sera", "Náměstí Míru, Praha", 0, ""], ["Castello di Praga", "see", 50.0911, 14.40162, "Il più grande complesso di castelli al mondo. Salite col tram 22 e scendete a piedi verso Malá Strana.", "Cortili gratis. Interni 450 corone, 300 per studenti (12,5 €)", "Cortili 6:00–22:00", "Pražský hrad, Praha", 0, ""], ["Vicolo d'Oro", "see", 50.09205, 14.40408, "Vicolo di casette colorate dentro il Castello, c'è anche la casa di Kafka.", "Incluso nel biglietto del Castello", "9:00–17:00", "Zlatá ulička, Praha", 0, ""], ["Ponte Carlo", "see", 50.08648, 14.41144, "Ponte del Trecento con 30 statue. Di notte o all'alba, dopo il Duplex, è vuoto e bellissimo.", "Gratis", "Sempre aperto", "Karlův most, Praha", 0, ""], ["Torre del Ponte di Malá Strana", "see", 50.08732, 14.40686, "Si sale per la vista su tetti, fiume e Ponte Carlo.", "Biglietto a pagamento, pochi euro", "10:00–19:30", "Malostranská mostecká věž, Praha", 0, ""], ["Orologio astronomico", "see", 50.08702, 14.42071, "Orologio del 1410, uno dei più antichi ancora funzionanti. Lo spettacolo c'è a ogni ora in punto.", "Gratis da fuori", "Spettacolo ogni ora 9–23", "Pražský orloj, Praha", 0, ""], ["Torre delle Polveri", "see", 50.08727, 14.42779, "Torre gotica all'ingresso della Città Vecchia, a 2 minuti dal Ventana.", "Gratis da fuori", "—", "Prašná brána, Praha", 0, ""], ["Vyšehrad", "see", 50.06419, 14.4189, "Fortezza sul fiume con il panorama più bello e tranquillo di Praga. Metro C fino a Vyšehrad.", "Gratis", "Sempre aperto", "Vyšehrad, Praha", 0, ""], ["Palác Akropolis", "alt", 50.08229, 14.449, "Storico locale di concerti a Žižkov, un labirinto di salette e bar. Controllate il programma della sera.", "Birra circa 2,5 €. Concerti a pagamento. Sera: 15–25 €", "17:00–24:00", "Palác Akropolis, Kubelíkova 27, Praha", 1, "u"], ["Bukowski's Bar", "cock", 50.0831, 14.44858, "Cocktail bar di quartiere a Žižkov, scuro e alla mano, pieno di praghesi ed expat.", "Cocktail 7–9 €. Sera: 20–30 €", "19:00–03:00", "Bukowski's Bar, Bořivojova 86, Praha", 2, "u"], ["Chapeau Rouge", "club", 50.08806, 14.42469, "Bar-club su tre piani nella Città Vecchia, musica diversa per piano. Economico e un po' trasandato; alcune recensioni recenti parlano di personale scortese.", "Birra sotto i 4 €. Sera: 15–25 €", "Dom 16:00–01:30, lun–mar 16:00–02:30", "Chapeau Rouge, Jakubská 2, Praha", 1, "u"], ["U Sudu", "alt", 50.0789, 14.42223, "Bar che scende in un labirinto di cantine sotterranee, pieno di giovani da tutto il mondo, con calcio balilla. Dentro si fuma.", "Birra circa 2,5 €. Sera: 12–20 €", "11:00–04:00", "U Sudu, Vodičkova 10, Praha", 1, "u"], ["Prague Beer Museum", "pub", 50.0902, 14.42434, "Non è un museo: è un pub con 30 birre ceche alla spina. Perfetto per assaggiarne tante.", "Birra 3–4 €. Sera: 15–20 €", "11:00–01:00", "Prague Beer Museum, Dlouhá 21, Praha", 2, "c"], ["James Dean", "club", 50.08955, 14.42217, "Diner anni '50 di giorno, bar con DJ e pista la sera, aperto fino alle 5. Buono anche per un hamburger notturno.", "Drink 6–9 €. Sera: 25–35 €", "Fino alle 05:00", "James Dean, V Kolkovně 1, Praha", 2, "c"], ["Bugsy's Bar", "cock", 50.08901, 14.42003, "Cocktail bar classico ed elegante, tra i più rispettati della città. Chiuso la domenica.", "Cocktail 10–12 €. Un giro: 25–30 €", "Lun–mar 19:00–02:00", "Bugsy's Bar, Pařížská 10, Praha", 3, "e"], ["AghaRTA Jazz Club", "alt", 50.08636, 14.42203, "Jazz dal vivo in una cantina medievale della Città Vecchia, ogni sera. Ingresso circa 400 corone, drink economici.", "Ingresso circa 17 €. Sera: 25–30 €", "19:00–24:00", "AghaRTA Jazz Club, Železná 16, Praha", 2, "c"], ["Lokál U Bílé kuželky", "pub", 50.08766, 14.40754, "Il Lokál di Malá Strana, accanto al Ponte Carlo: Pilsner dal tank e cucina ceca a buon prezzo.", "Birra 2,5–3,5 €. Pranzo: 12–15 €", "11:00–24:00 (dom fino alle 23)", "Lokál U Bílé kuželky, Míšeňská 12, Praha", 1, "c"], ["Club 007 Strahov", "alt", 50.0809, 14.39271, "Club punk e rock nel campus studentesco di Strahov, concerti dal vivo. Lontano dal centro.", "Ingresso concerti variabile. Sera: 15–25 €", "19:00–24:00", "Klub 007 Strahov, Chaloupeckého 6, Praha", 1, "u"], ["Jazz Dock", "alt", 50.07739, 14.40849, "Locale jazz sul fiume con vetrate sull'acqua e concerti ogni sera. Prenotate un tavolo.", "Ingresso circa 10–20 €. Sera: 30–40 €", "17:00–02:00 (dom 15:00–01:00)", "Jazz Dock, Janáčkovo nábřeží 2, Praha", 2, "e"], ["Bad Flash Bar", "pub", 50.07158, 14.44705, "Per molti il miglior bar di birre artigianali di Praga, in via Krymská, piena di bar alternativi. Solo contanti.", "Birra 3–4 €. Sera: 15–20 €", "18:00–02:00", "Bad Flash Bar, Krymská 2, Praha", 2, "u"], ["U Pivrnce", "pub", 50.08835, 14.41854, "Birreria-ristorante ceca nella Città Vecchia con porzioni enormi: lo stinco di maiale si divide in due.", "Cena con birra: 15–20 €", "12:00–23:00", "U Pivrnce, Maiselova 3, Praha", 2, "c"], ["U Hrocha", "pub", 50.08921, 14.40323, "Pub nascosto a Malá Strana frequentato solo da praghesi, birra economica e stinco. Solo contanti.", "Birra circa 2,5 €. Sera: 8–12 €", "12:00–23:00", "U Hrocha, Thunovská 10, Praha", 1, "u"], ["Cloud 9 Sky Bar", "roof", 50.09349, 14.43948, "Terrazza panoramica in cima all'Hilton, cocktail cari. Chiuso la domenica.", "Un drink: 15–20 €", "Lun–mar 18:00–01:00", "Cloud 9 Sky Bar, Pobřežní 1, Praha", 3, "e"], ["U Kalicha", "pub", 50.07349, 14.42798, "Il pub del 'buon soldato Švejk', il romanzo ceco più famoso: pieno di cimeli, si può scrivere sui muri. Turistico ma iconico.", "Birra 3–4 €. Cena: 20–25 €", "12:00–22:00", "Hospoda U Kalicha, Na Bojišti 12, Praha", 2, "c"], ["U Černého vola", "pub", 50.08825, 14.39183, "Pub antico vicino al Castello, panche di legno e birra Kozel scura a prezzi bassi. Pieno ogni giorno: andate presto. Solo contanti.", "Birra circa 2,5 €. Sera: 8–12 €", "10:00–22:00", "U Černého vola, Loretánské náměstí 1, Praha", 1, "u"], ["Pivovarský dům Benedict", "pub", 50.07542, 14.42386, "Birrificio con birre della casa insolite (anche alla visciola o al caffè): prendete la degustazione.", "Birra 3–4 €. Pranzo: 15–20 €", "11:00–23:30", "Pivovarský dům, Ječná 16, Praha", 2, "c"], ["Sladovna", "pub", 50.0787, 14.42142, "Birreria-birrificio di quartiere in via Vodičkova, a 10 minuti da casa. Ottimo menu del giorno a pranzo.", "Birra circa 3 €. Pranzo: 8–12 €", "11:00–23:00 (dom 11:30–22:00)", "Pivovarská restaurace Sladovna, Vodičkova 5, Praha", 2, "c"], ["U Pinkasů", "pub", 50.0832, 14.42333, "Birreria storica, tra le prime di Praga a spillare la Pilsner. A 5 minuti da casa, con gulasch servito nel pentolino.", "Birra circa 3 €. Cena: 15–20 €", "10:00–22:30", "Restaurace U Pinkasů, Jungmannovo náměstí 16, Praha", 2, "c"], ["U Tří růží", "pub", 50.08565, 14.4184, "Birrificio nel cuore della Città Vecchia con 6 birre fatte in casa. Buono anche per mangiare.", "Birra 3–4 €. Cena: 15–20 €", "11:00–23:00", "Pivovar U Tří růží, Husova 10, Praha", 2, "c"], ["U Rudolfina", "pub", 50.08802, 14.41554, "Vecchia birreria su tre livelli amata dai praghesi, Pilsner ottima e prezzi giusti per il centro.", "Birra circa 2,5–3 €. Cena: 12–18 €", "11:00–23:00", "U Rudolfina, Křižovnická 10, Praha", 1, "c"], ["Kolkovna Celnice", "pub", 50.0878, 14.42997, "Grande birreria Pilsner moderna vicino a Náměstí Republiky, comoda e sempre aperta fino a mezzanotte.", "Birra circa 3 €. Cena: 18–25 €", "11:00–24:00", "Kolkovna Celnice, V Celnici 4, Praha", 2, "c"], ["U Glaubiců", "pub", 50.08766, 14.40353, "Birreria con cantina di 700 anni sulla piazza di Malá Strana, gulasch e birra scura.", "Birra circa 3 €. Cena: 15–20 €", "10:30–23:00", "U Glaubiců, Malostranské náměstí 5, Praha", 2, "c"], ["U Vystřelenýho oka", "pub", 50.08716, 14.44949, "Pub leggendario e ribelle di Žižkov, arte strana, camino e cani. Birra tra le più economiche. Chiuso la domenica, solo contanti.", "Birra circa 2 €. Sera: 8–12 €", "Lun–mar 16:30–01:00", "U Vystřelenýho oka, U Božích bojovníků 3, Praha", 1, "u"], ["Hostinec U Rotundy", "pub", 50.08262, 14.41457, "Pub semplice nella Città Vecchia con birra a prezzi bassissimi per il centro.", "Birra circa 2 €. Cena: 10–12 €", "11:00–22:30", "Hostinec U Rotundy, Karoliny Světlé 17, Praha", 1, "c"], ["Hany Bany", "pub", 50.08796, 14.41622, "Pub di praghesi in Città Vecchia con happy hour 2 birre al prezzo di 1. Solo contanti.", "Birra circa 2 €. Sera: 6–10 €", "14:00–24:00", "Hany Bany, Veleslavínova 58, Praha", 1, "u"], ["Bowla Bar", "pub", 50.08628, 14.42127, "Barettino minuscolo a due passi da Piazza della Città Vecchia, birra economica e gente simpatica.", "Birra circa 2 €. Sera: 8–12 €", "16:00–01:00", "Bowla Bar, Kožná 5, Praha", 1, "u"], ["Stables", "pub", 50.08545, 14.41585, "Ex stalla trasformata in bar tranquillo, zero turisti. Solo contanti.", "Birra circa 2,5 €. Sera: 8–12 €", "Lun–mar 16:00–24:00, dom 18:00–24:00", "Bar Stables, Anenská 11, Praha", 1, "u"], ["Bar No. 7", "pub", 50.07967, 14.41505, "Dive bar economico con buona musica e baristi simpatici, aperto fino alle 2.", "Drink economici. Sera: 10–15 €", "15:00–02:00", "Bar No. 7, Na Struze 7, Praha", 1, "u"], ["U Sadu", "pub", 50.08053, 14.44921, "Pub storico di Žižkov dal 1929, aperto fino a tardi. Chiedete il prezzo della birra prima di ordinare.", "Birra circa 2,5 €. Sera: 10–15 €", "Dom 8:00–02:00, lun 8:00–02:00, mar 8:00–04:00", "U Sadu, Škroupovo náměstí 5, Praha", 1, "u"], ["Hospůdka Nad Viktorkou", "pub", 50.08289, 14.44872, "Bettola di Žižkov con musica rock e metal nel cortile, birra economica, aperta fino alle 3.", "Birra circa 2 €. Sera: 8–12 €", "17:00–03:00", "Hospůdka Nad Viktorkou, Bořivojova 79, Praha", 1, "u"], ["Pivnice U Járy", "pub", 50.0861, 14.44852, "Pub tradizionale e accogliente a Žižkov, cibo ottimo (frittelle di patate, stinco).", "Birra circa 2,5 €. Cena: 12–18 €", "11:00–23:00 (dom 13:00–22:00)", "Pivnice u Járy, Dalimilova 1, Praha", 1, "c"], ["U Houdků", "pub", 50.08246, 14.44572, "Pub di Žižkov pieno di gente del posto, costine da un chilo da dividere.", "Birra circa 2,5 €. Cena: 12–18 €", "11:00–24:00", "U Houdků, Bořivojova 110, Praha", 1, "c"], ["Hostinec Na Schůdku", "pub", 50.07847, 14.44563, "Pub di quartiere a Vinohrady con birra ottima e calcio in TV.", "Birra circa 2,5 €. Sera: 8–12 €", "11:00–22:00", "Hostinec Na Schůdku, Polská 48, Praha", 1, "u"], ["U Benyho", "pub", 50.07764, 14.44217, "Piccolo pub di Vinohrady, cucina curata e servizio gentile. Provate il camembert marinato.", "Birra circa 2,5 €. Cena: 12–18 €", "16:00–22:00", "Hospoda U Benyho, Budečská 1168, Praha", 1, "c"], ["Dno pytle", "pub", 50.07711, 14.44281, "Pub di birre artigianali ceche a Vinohrady, con giochi da tavolo.", "Birra circa 2,5–3 €. Sera: 10–15 €", "Dom 18:00–23:00, lun 16:00–23:00, mar 16:00–01:00", "Dno pytle, Vinohradská 63, Praha", 1, "u"], ["Café 80's", "alt", 50.08986, 14.42171, "Bar anni '80 con arredamento vintage e disco al piano di sotto la sera. Sconto ISIC su cibo e drink.", "Cocktail economici in happy hour. Sera: 15–25 €", "17:00–03:00", "Cafe 80's, V Kolkovně 6, Praha", 2, "c"], ["LEVELS Prague", "alt", 50.08231, 14.41948, "Tre piani di videogiochi, simulatori, biliardo, minigolf e karaoke con bar, nel palazzo Máj. Entrata libera, si paga quello che si gioca. Sconto ISIC 20%.", "Partite e drink: 15–25 €", "11:00–24:00", "LEVELS Prague, Národní 26, Praha", 2, "c"], ["Ambasciata d'Italia", "info", 50.08835, 14.40005, "Ambasciata italiana a Malá Strana. Se perdete o vi rubano i documenti, è qui che si fa il documento provvisorio per tornare a casa. Centralino +420 233 080 111, emergenze +420 603 517 770, Farnesina h24 +39 06 36225.", "—", "Sportello consolare: lun, mer–ven 9:00–12:00; mar 9:00–12:00 e 14:30–16:00", "Ambasciata d'Italia, Nerudova 20, Praha", 0, ""]];
+var on={cat:{},prezzo:{1:true,2:true,3:true},stile:{u:true,c:true,e:true},soloIsic:false};
+Object.keys(CAT).forEach(function(k){on.cat[k]=true});
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function key(i){return "praga_"+P[i][0]}
+function load(i){try{return JSON.parse(localStorage.getItem(key(i))||"{}")}catch(e){return {}}}
+function store(i,v){try{localStorage.setItem(key(i),JSON.stringify(v))}catch(e){}}
+
+var map=L.map("mappa").setView([50.0855,14.4195],15);
+var SRC=[
+  ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'}],
+  ["https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",{subdomains:"abc",maxZoom:19,attribution:'&copy; OpenStreetMap contributors, HOT, OSM France'}],
+  ["https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}]
+];
+var srcIdx=0,base=null,errs=0,oks=0;
+function useSrc(n){
+  if(base)map.removeLayer(base);
+  srcIdx=n;errs=0;oks=0;
+  base=L.tileLayer(SRC[n][0],SRC[n][1]).addTo(map);
+  base.on("tileload",function(){oks++});
+  base.on("tileerror",function(){errs++;if(errs>=4&&oks===0&&srcIdx<SRC.length-1)useSrc(srcIdx+1)});
+}
+useSrc(0);
+function fix(){map.invalidateSize()}
+window.addEventListener("load",fix);window.addEventListener("resize",fix);
+[300,1000,2500,5000].forEach(function(t){setTimeout(fix,t)});
+
+function icon(i){
+  var c=CAT[P[i][1]],v=load(i);
+  return L.divIcon({className:"",iconSize:[32,32],iconAnchor:[16,16],popupAnchor:[0,-16],
+    html:'<div class="pin"><span class="pallino" style="background:'+c.c+'">'+c.e+'</span>'+(v.done?'<span class="ok">✓</span>':'')+(ISIC[P[i][0]]?'<span class="isicb">ISIC</span>':'')+'</div>'});
+}
+function popup(i){
+  var p=P[i],c=CAT[p[1]],v=load(i);
+  var url="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p[7]);
+  var tags=(p[8]?'<span class="tag">Prezzo '+PREZZO[p[8]]+'</span>':'')+(p[9]?'<span class="tag">'+STILE[p[9]]+'</span>':'');
+  return '<div class="pop"><h3>'+esc(p[0])+'</h3>'+
+    '<div class="cat" style="color:'+c.c+'">'+c.e+' '+c.n+'</div>'+tags+
+    (i>0?'<span class="walk">'+walkTxt(i)+'</span>':'')+
+    '<p>'+esc(p[4])+'</p>'+
+    (ISIC[p[0]]?'<p class="isic">🎓 '+esc(ISIC[p[0]])+'</p>':'')+
+    (CLUB[p[0]]?'<div class="entry"><b>🎟️ Ingresso:</b> '+esc(CLUB[p[0]].e)+'<br><b>🕙 Quando:</b> '+esc(CLUB[p[0]].o)+(CLUB[p[0]].d!=='—'?'<br><b>👕 Regole:</b> '+esc(CLUB[p[0]].d):'')+'</div>':'')+
+    (tipFor(p)?'<p class="tip">💡 '+esc(tipFor(p))+'</p>':'')+
+    '<p><b>Orari:</b> '+esc(p[6])+'</p>'+
+    '<p><b>Spesa a testa:</b> '+esc(p[5])+'</p>'+
+    '<a class="gm" href="'+url+'" target="_blank" rel="noopener">Apri su Google Maps</a>'+
+    '<a class="gm gm2" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+encodeURIComponent(p[7])+'" target="_blank" rel="noopener">Indicazioni a piedi</a>'+
+"<button class=\"sfida\" onclick=\"window.sfidaQui("+i+")\">🎲 Gioca qui</button>"+
+    '<label><input type="checkbox" id="chk'+i+'" '+(v.done?'checked':'')+'> Ci siamo già stati</label>'+
+    '<textarea id="nota'+i+'" placeholder="Le vostre note...">'+esc(v.note||"")+'</textarea></div>';
+}
+function dist(a,b){var R=6371000,t=Math.PI/180,dLa=(b[0]-a[0])*t,dLo=(b[1]-a[1])*t,x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.asin(Math.sqrt(x))}
+function walkTxt(i){var m=Math.round(dist([P[0][2],P[0][3]],[P[i][2],P[i][3]])*1.3/80);
+  if(m<=1)return "🚶 Sotto casa";
+  if(m>35)return "🚋 "+m+" min a piedi da casa: meglio tram o metro";
+  return "🚶 "+m+" min a piedi da casa";}
+var TIPS={
+ "Duplex":"Entrate prima delle 23 per l'ingresso gratis e salite subito in terrazza: la vista su Piazza Venceslao illuminata è il pezzo forte.",
+ "Karlovy Lázně":"Ogni piano ha musica diversa: se il primo non vi piace, salite. All'uscita il Ponte Carlo deserto di notte è a 1 minuto.",
+ "Vzorkovna Dog Bar":"Tutti lo chiamano 'Dog Bar' per i cani che girano tra i tavoli. Caricate subito abbastanza contanti sul braccialetto: la ricarica minima è alta.",
+ "U Sudu":"Scendete fino all'ultima cantina, la più profonda: è lì che c'è l'atmosfera.",
+ "Lokál Dlouhááá":"Provate la Pilsner 'mlíko': un boccale quasi tutto di schiuma cremosa, si beve in un sorso. È una tradizione ceca.",
+ "Lokál U Bílé kuželky":"Provate la Pilsner 'mlíko', quasi tutta schiuma: si beve in un sorso.",
+ "U Zlatého tygra":"Molti tavoli sono riservati ai clienti fissi: provate all'apertura alle 15 e chiedete se c'è posto libero.",
+ "U Fleků":"Quando passano col vassoio di Becherovka (liquore alle erbe) e ve lo posano davanti, si paga: dite 'Ne, děkuji' se non lo volete.",
+ "U Černého vola":"Ordinate la Kozel scura e gli 'utopenci', salsicce marinate nell'aceto: lo spuntino classico da birra.",
+ "U Kalicha":"Lasciate la vostra firma sul muro, lo fanno tutti.",
+ "Hany Bany":"Durante l'happy hour '2 birre' vuol dire un boccale da un litro: ordinate di conseguenza.",
+ "Prague Beer Museum":"Chiedete il set da degustazione: 5 o 10 bicchierini di birre diverse, il modo migliore per assaggiare.",
+ "Pivovarský dům Benedict":"Prendete il set di assaggio delle birre della casa, compresa quella alla frutta.",
+ "U Pinkasů":"Il gulasch servito nel pentolino è il piatto da prendere. Va bene anche come pranzo il primo giorno.",
+ "Strahov Monastery Brewery":"Fermatevi qui dopo il Castello: la IPA della casa è una delle migliori di Praga.",
+ "Castello di Praga":"Salite col tram 22 fino alla fermata Pražský hrad e scendete a piedi dai Vecchi Scalini del Castello: vista sui tetti e niente fatica.",
+ "Ponte Carlo":"A metà ponte c'è la statua di San Giovanni Nepomuceno: si dice che toccare la placca sotto porti fortuna e faccia tornare a Praga.",
+ "Orologio astronomico":"Lo spettacolo dura meno di un minuto: guardatelo una volta passando, non aspettate in mezzo alla folla.",
+ "Mercatino della Città Vecchia":"Il prosciutto alla brace si paga a peso: dite quanti grammi volete prima che taglino. Meglio la klobása alla griglia del trdelník, che non è un dolce tradizionale ceco.",
+ "Vyšehrad":"Andateci verso il tramonto (sulle 16 a dicembre): vista sul fiume e sul Castello senza turisti.",
+ "AghaRTA Jazz Club":"I concerti iniziano verso le 21: arrivate prima per un posto a sedere.",
+ "Jazz Dock":"Chiedete un tavolo vicino alla vetrata sul fiume.",
+ "Anonymous Bar":"Chiedete al barista di sorprendervi in base ai vostri gusti: è la cosa più divertente da fare lì.",
+ "Fly Vista":"Andateci per un drink al tramonto e poi spostatevi: per il resto della serata ci sono posti più economici."
+};
+var CLUB={
+ "Duplex":{e:"Studenti: GRATIS con il biglietto studenti preso su duplex.cz, entrando prima delle 23. Esauriti i gratis: 6 € prima delle 23. Studenti dopo le 23: 10 €. Senza tessera: 'Early access' 10 € prima delle 23, poi 17 € con un drink incluso.",o:"22:00–04:30 · arrivate tra le 22 e le 22:45",d:"Smart casual: niente scarpe da ginnastica sportive, tute, canotte, maglie da calcio. Documento fisico."},
+ "Karlovy Lázně":{e:"'Early access' da 250 Kč (circa 10 €) entrando prima delle 23, poi da 320 Kč (circa 13 €). Martedì è 'Student Tuesday': studenti gratis fino alle 23 con tesserino, poi 100 Kč. La fonte parla di studenti in Repubblica Ceca: mostrate la ISIC e chiedete.",o:"22:00–04:00 · entrate prima delle 23 per pagare meno",d:"Nessun dress code, dai 16 anni."},
+ "EPIC Prague":{e:"Dipende dalla serata, circa 250–350 Kč (10–15 €). In prevendita online costa meno che alla porta. Guardaroba obbligatorio per giacche e zaini: 50 Kč.",o:"Solo domenica 22:00–05:00 · la cassa chiude un'ora prima della chiusura",d:"Dai 18 anni con documento fisico. Niente infradito, tute, maglie sportive. Se uscite non si rientra."},
+ "M1 Lounge":{e:"Prezzo d'ingresso non trovato: chiedete alla porta.",o:"Solo domenica 22:00–04:00",d:"Locale piccolo, buttafuori severi: andate tranquilli."},
+ "Chapeau Rouge":{e:"Circa 100–150 Kč (4–6 €) per i piani con DJ. Il bar al piano terra è libero.",o:"Fino alle 01:30 la domenica, 02:30 lun–mar",d:"Nessun dress code."},
+ "Cross Club":{e:"Nei giorni feriali di solito gratis. Nelle serate speciali a pagamento: controllate crossclub.cz.",o:"18:00–05:00",d:"Nessun dress code."},
+ "James Dean":{e:"È un bar-ristorante: di norma niente ingresso, si paga da bere (non verificato).",o:"Fino alle 05:00",d:"—"},
+ "Vzorkovna Dog Bar":{e:"Niente biglietto, ma all'entrata caricate contanti su un braccialetto: circa 400 Kč (17 €) che poi spendete in drink. Le ricariche sono da 500 Kč. Solo contanti.",o:"21:00–03:00",d:"Nessun dress code."},
+ "U Sudu":{e:"Ingresso libero.",o:"11:00–04:00",d:"—"},
+ "AghaRTA Jazz Club":{e:"Ingresso circa 400 Kč (17 €), drink economici.",o:"Concerti dalle 21 circa",d:"—"},
+ "Jazz Dock":{e:"Biglietto concerto, circa 10–20 €. Prenotate il tavolo.",o:"17:00–02:00",d:"—"},
+ "Palác Akropolis":{e:"Dipende dal concerto: guardate il programma sul loro sito.",o:"17:00–24:00",d:"—"},
+ "Club 007 Strahov":{e:"Biglietto dei concerti variabile: chiedete il prezzo prima di entrare.",o:"19:00–24:00",d:"—"},
+ "Café 80's":{e:"Il bar è libero; la disco al piano di sotto può avere un ingresso.",o:"17:00–03:00",d:"—"}
+};
+var ISIC={
+ "Duplex":"ISIC: ingresso gratis da domenica a mercoledì, più uno sconto sui drink.",
+ "Karlovy Lázně":"Martedì 'Student Tuesday': gratis fino alle 23 con tesserino studente.",
+ "Café 80's":"ISIC: 10% su cibo e drink, 20% sul Cuba Libre XXL.",
+ "LEVELS Prague":"ISIC: 20% su giochi, cibo e drink, tutti i giorni.",
+ "Castello di Praga":"Con la ISIC (studenti fino a 26 anni) biglietto ridotto 300 Kč invece di 450."
+};
+var GEN={pub:"Nei pub ceco si ordina al tavolo: il cameriere segna le birre su un foglietto.",cock:"Siete in tre: prenotate se potete, la sera si riempie.",club:"Portate il documento d'identità vero, la foto sul telefono non vale.",mkt:"Portate contanti in corone, alcuni banchi non prendono la carta."};
+function tipFor(p){return TIPS[p[0]]||GEN[p[1]]||""}
+var group=L.layerGroup().addTo(map),markers=[];
+P.forEach(function(p,i){
+  var m=L.marker([p[2],p[3]],{icon:icon(i),title:p[0]}).bindPopup(popup(i),{maxWidth:280});
+  m.on("popupopen",function(){
+    var chk=document.getElementById("chk"+i),nota=document.getElementById("nota"+i);
+    chk.onchange=function(){var v=load(i);v.done=chk.checked;store(i,v);m.setIcon(icon(i))};
+    nota.oninput=function(){var v=load(i);v.note=nota.value;store(i,v)};
+  });
+  m.on("popupclose",function(){m.setPopupContent(popup(i))});
+  markers.push(m);
+});
+function visible(p){
+  if(!on.cat[p[1]])return false;
+  if(p[8]&&!on.prezzo[p[8]])return false;
+  if(p[9]&&!on.stile[p[9]])return false;
+  if(on.soloIsic&&!ISIC[p[0]]&&p[1]!=="base")return false;
+  return true;
+}
+function refresh(){
+  group.clearLayers();var n=0;
+  P.forEach(function(p,i){if(visible(p)){group.addLayer(markers[i]);n++}});
+  document.getElementById("conta").textContent="Posti visibili: "+n+" su "+P.length;
+}
+function chip(box,label,isOn,onClick,dot){
+  var b=document.createElement("button");b.className="leg"+(isOn()?"":" off");
+  b.innerHTML=(dot||"")+label;
+  b.onclick=function(){onClick();b.className="leg"+(isOn()?"":" off");refresh()};
+  box.appendChild(b);
+}
+var fc=document.getElementById("fCat");
+Object.keys(CAT).forEach(function(k){
+  chip(fc,CAT[k].n,function(){return on.cat[k]},function(){on.cat[k]=!on.cat[k]},'<span class="pallino" style="background:'+CAT[k].c+'">'+CAT[k].e+'</span>');
+});
+var fp=document.getElementById("fPrezzo");
+[1,2,3].forEach(function(k){chip(fp,PREZZO[k],function(){return on.prezzo[k]},function(){on.prezzo[k]=!on.prezzo[k]})});
+var fs=document.getElementById("fStile");
+["u","c","e"].forEach(function(k){chip(fs,STILE[k],function(){return on.stile[k]},function(){on.stile[k]=!on.stile[k]})});
+(function(){var b=document.createElement("button");b.className="leg";b.textContent="🎓 Mostra solo i posti con sconto ISIC";
+ b.onclick=function(){on.soloIsic=!on.soloIsic;b.style.background=on.soloIsic?"#16a34a":"#fff";b.style.color=on.soloIsic?"#fff":"#1d1d1f";b.textContent=on.soloIsic?"🎓 Solo sconti ISIC: attivo (tocca per togliere)":"🎓 Mostra solo i posti con sconto ISIC";refresh()};
+ document.getElementById("fExtra").appendChild(b);})();
+refresh();
+
+var GIRI=[
+ {n:"🍺 Pub economici in centro",s:["Casa – Piazza Venceslao","U Pinkasů","Bowla Bar","Hany Bany","Vzorkovna Dog Bar"],t:"Serata low cost tutta a piedi: si parte da casa, birre a 2–3 € e si chiude al Dog Bar fino alle 3. Spesa: circa 20–25 € a testa."},
+ {n:"🍻 Giro dei pub di Žižkov",s:["U Vystřelenýho oka","Pivnice U Járy","Hospůdka Nad Viktorkou","Bukowski's Bar","U Houdků","U Sadu"],t:"Il quartiere dei praghesi, birra a 2 €. Ci si arriva in tram dalla fermata Jindřišská (5 min da casa) verso Žižkov. U Vystřelenýho oka è chiuso la domenica: fatelo lunedì o martedì."},
+ {n:"🏰 Giornata Castello",s:["Casa – Piazza Venceslao","Ponte Carlo","Lokál U Bílé kuželky","Castello di Praga","Vicolo d'Oro","Strahov Monastery Brewery","U Černého vola"],t:"Ponte Carlo, pranzo al Lokál, Castello, poi due birrerie storiche in cima alla collina. Per tornare: tram 22."},
+ {n:"🎉 Serata Duplex",s:["Sladovna","Mercatino di Piazza Venceslao","The Alchemist Bar","Duplex"],t:"Cena economica, vin brulé al mercatino sotto casa, un cocktail scenografico e dentro al Duplex prima delle 23."}
+];
+var giroLayer=L.layerGroup().addTo(map),attivo=-1;
+var gbox=document.getElementById("giri");
+function idx(n){for(var i=0;i<P.length;i++)if(P[i][0]===n)return i;return -1}
+GIRI.forEach(function(g,gi){
+  var b=document.createElement("button");b.className="giro";b.textContent=g.n;
+  b.onclick=function(){
+    giroLayer.clearLayers();
+    Array.prototype.forEach.call(gbox.children,function(x){x.classList.remove("attivo")});
+    if(attivo===gi){attivo=-1;document.getElementById("giroInfo").textContent="";return}
+    attivo=gi;b.classList.add("attivo");
+    var pts=[];
+    g.s.forEach(function(n,k){var i=idx(n);if(i<0)return;var ll=[P[i][2],P[i][3]];pts.push(ll);
+      L.marker(ll,{interactive:false,zIndexOffset:1000,icon:L.divIcon({className:"",iconSize:[22,22],iconAnchor:[-6,26],html:'<div class="num">'+(k+1)+'</div>'})}).addTo(giroLayer);
+      on.cat[P[i][1]]=true;});
+    L.polyline(pts,{color:"#111",weight:4,dashArray:"8 8",opacity:.8}).addTo(giroLayer);
+    map.fitBounds(pts,{padding:[40,40]});
+    document.getElementById("giroInfo").textContent=g.t+" (Il tracciato è indicativo: per la strada esatta usate 'Indicazioni a piedi'.)";
+    refresh();
+  };
+  gbox.appendChild(b);
+});
+
+var SFIDE=[["Fai partire un coro da stadio nel locale e fallo cantare ad almeno un tavolo di sconosciuti.", 4, "b"], ["Convinci un tavolo di sconosciuti ad alzarsi in piedi e fare un brindisi tutti insieme con voi.", 3, "b"], ["Organizza un torneo di braccio di ferro con almeno 2 sconosciuti. Se vinci almeno un incontro, punti pieni.", 4, "b"], ["Insegna un coro della Roma a un tavolo di cechi e fatelo cantare tutti insieme.", 5, "b"], ["Fai un discorso da testimone di nozze di 1 minuto, in piedi, dedicato a tutto il locale.", 3, "b"], ["Convinci il barista a farti fare una foto dietro al bancone.", 5, "b"], ["Sfida un tavolo di sconosciuti a morra cinese: chi perde canta una canzone del proprio paese.", 3, "b"], ["Raccogli 5 firme sul tuo sottobicchiere da 5 persone diverse del locale. Il sottobicchiere te lo tieni come trofeo.", 4, "b"], ["Fai partire la ola nel locale: se partecipano almeno 5 sconosciuti, punti pieni.", 5, "b"], ["Annuncia a tutto il locale che è il compleanno di un tuo amico (anche se non è vero) e fai cantare tanti auguri.", 4, "b"], ["Finisci la birra prima che l'amico alla tua sinistra finisca di cantare \"Roma Roma Roma\" tutta.", 3, "b"], ["Ordina in ceco una birra per il tuo cane immaginario e mantieni la serietà mentre lo spieghi al cameriere.", 3, "b"], ["Fai una dichiarazione d'amore teatrale al tuo boccale, in ginocchio, davanti a tutto il locale.", 3, "b"], ["Fatti insegnare da uno sconosciuto un gioco da bere del suo paese e giocate insieme.", 5, "b"], ["Convinci uno sconosciuto a scambiarsi la giacca con te per 10 minuti.", 5, "b"], ["Racconta a un tavolo vicino come vi siete conosciuti voi tre, inventando tutto: deve sembrare vero.", 4, "b"], ["Fai un'intervista da TV a 3 persone del locale, con il telefono come microfono: \"Cosa pensate degli italiani?\". Filma tutto.", 4, "b"], ["Fai partire un applauso per il barista da tutto il locale.", 3, "b"], ["Chiedi a un tavolo di sconosciuti di votare chi di voi tre è il più bello. Il vincitore prende 2 punti extra.", 3, "b"], ["Indovina la nazionalità di 3 tavoli diversi andando a chiedere. Devi indovinarne almeno 2.", 3, "b"], ["Brinda con 10 persone diverse prima di uscire dal locale.", 4, "b"], ["Fai pubblicità a questo locale ad alta voce come un venditore del mercato, per 30 secondi.", 3, "b"], ["Fai accendere a tutto il locale la torcia del telefono su una canzone, come a un concerto.", 5, "b"], ["Inventa un brindisi in rima e convinci un tavolo vicino a ripeterlo con voi.", 4, "b"], ["Chiedi al barista di insegnarti a spillare una birra come si fa in Repubblica Ceca.", 5, "b"], ["Fai un quiz su Roma a uno sconosciuto: per ogni risposta giusta gli offri un applauso, per ogni sbagliata canta lui.", 3, "b"], ["Organizza un trenino dentro al locale con almeno 2 sconosciuti.", 5, "b"], ["Fai un brindisi con ogni tavolo del locale, uno dopo l'altro.", 5, "b"], ["Convinci qualcuno del locale a farsi un selfie con voi tre facendo le corna... sotto la mano dell'amico, come in gita.", 3, "b"], ["Trova nel locale qualcuno che parla italiano, ma senza chiederlo direttamente: solo indizi e domande furbe.", 4, "b"], ["Entra in un cerchio di ballo di sconosciuti e fai il tuo passo migliore al centro.", 4, "c"], ["Fai un trenino in pista con almeno 5 persone, sconosciuti compresi.", 5, "c"], ["Convinci il DJ a fare un saluto ai tre italiani al microfono o con un cenno.", 5, "c"], ["Inventate in tre una coreografia e ballatela al centro della pista per una canzone intera.", 4, "c"], ["Sfida uno sconosciuto a una battle di ballo: decide chi c'è intorno.", 5, "c"], ["Insegna la macarena o il ballo del qua qua a qualcuno in pista.", 4, "c"], ["Organizza un limbo in pista con chi ci sta, usando una giacca come asta.", 4, "c"], ["Balla una canzone intera completamente fuori tempo, serissimo, senza mai ridere.", 3, "c"], ["Batti il cinque a 15 persone diverse in pista in 10 minuti.", 4, "c"], ["Al prossimo drop, fai alzare le braccia a tutti quelli che hai intorno.", 4, "c"], ["Per 5 minuti sei il manager di un DJ famoso: presentati così a chiunque incontri.", 3, "c"], ["Al prossimo tormentone canta a squarciagola fingendo di essere l'artista, con il telefono come microfono.", 2, "c"], ["Trova il ballerino migliore del locale e fatti insegnare un passo. Poi fallo davanti agli amici.", 3, "c"], ["Ballate in tre in perfetta sincronia per 30 secondi e filmatevi.", 3, "c"], ["Fai una battle di air guitar con uno sconosciuto.", 4, "c"], ["Fai cantare il ritornello di una hit italiana a chi ti sta intorno in pista.", 4, "c"], ["Brinda con il DJ, o almeno strappagli un cin cin a distanza.", 4, "c"], ["Fai un selfie con il buttafuori. Sorridente.", 5, "c"], ["Contratta con un venditore come a Porta Portese, con il sorriso: se ottieni anche un piccolo sconto, punti pieni.", 5, "m"], ["Fai cantare Jingle Bells a un gruppo di sconosciuti al mercatino.", 5, "m"], ["Fai un \"Na zdraví!\" col vin brulé con 5 sconosciuti diversi.", 4, "m"], ["Foto con un Babbo Natale o con qualcuno vestito a tema.", 4, "m"], ["Inventa una canzone natalizia su Praga e cantala ad alta voce in mezzo al mercatino.", 3, "m"], ["Fai la recensione urlata di 3 bancarelle come un critico gastronomico in TV.", 3, "m"], ["Convinci qualcuno con un cappello natalizio a prestartelo per una foto.", 4, "m"], ["Compra il dolce più strano del mercatino e fallo assaggiare a uno sconosciuto che accetta.", 3, "m"], ["Fatti insegnare \"Veselé Vánoce\" (Buon Natale) da un venditore e urlalo a tutto il mercatino.", 3, "m"], ["Fai un ballo natalizio davanti all'albero finché almeno una persona non si unisce.", 5, "m"], ["Fai la guida turistica ad alta voce per 2 minuti inventando una storia assurda: se si ferma almeno uno sconosciuto ad ascoltare, punti pieni.", 5, "s"], ["Convinci un artista di strada a farti partecipare al suo numero.", 5, "s"], ["Foto con 5 sconosciuti di 5 nazioni diverse.", 5, "s"], ["Chiedi a un gruppo di turisti di farsi una foto con voi come se foste famosi, firmando autografi.", 4, "s"], ["Proposta di matrimonio finta a un amico, in ginocchio, in mezzo alla piazza. Lui deve rispondere in modo teatrale.", 4, "s"], ["Canta l'inno d'Italia per intero davanti al monumento.", 3, "s"], ["Fai la statua umana per 2 minuti: se qualcuno ti fa una foto, punti pieni.", 4, "s"], ["Fai la telecronaca ad alta voce dei passanti come se fosse un derby.", 3, "s"], ["Fai dire \"Forza Roma!\" in video a 3 sconosciuti.", 5, "s"], ["20 flessioni in mezzo alla piazza mentre gli altri contano ad alta voce in ceco.", 3, "s"], ["Foto mentre saltate insieme ad almeno 3 sconosciuti.", 5, "s"], ["Moonwalk per 10 metri in mezzo alla gente.", 3, "s"], ["Trova qualcuno che compie gli anni a dicembre e fategli cantare gli auguri.", 5, "s"], ["Fai fare la ola a un gruppo di turisti.", 5, "s"], ["Chiedi a uno sconosciuto di scegliere la vostra prossima tappa sulla mappa. Ci dovete andare.", 3, "s"], ["Per 10 minuti parla solo cantando in stile opera, anche con gli sconosciuti.", 4, "g"], ["Fino al prossimo posto saluta tutti quelli che incroci con un \"Ahoj!\" urlato e la mano alzata.", 3, "g"], ["Fai 3 complimenti sinceri a 3 sconosciuti diversi, e fatti rispondere con un sorriso.", 3, "g"], ["Fai una storia Instagram con uno sconosciuto che urla \"Ciao Roma!\".", 4, "g"], ["Racconta una barzelletta in inglese a uno sconosciuto: deve ridere davvero.", 4, "g"], ["Sfida un altro gruppo di turisti: chi fa la foto più assurda. Decide un terzo sconosciuto.", 5, "g"], ["Insegna \"Daje!\" a 3 persone e falle urlare insieme.", 4, "g"], ["Per 15 minuti, ogni volta che qualcuno dice il tuo nome devi urlare \"PRESENTE!\".", 2, "g"], ["Imita un personaggio famoso scelto dagli altri davanti a sconosciuti, finché qualcuno non indovina.", 4, "g"], ["Organizza una foto di gruppo con almeno 8 persone.", 5, "g"], ["Videochiama tua madre e fai fare un brindisi in diretta a uno sconosciuto con lei.", 4, "g"], ["Racconta a uno sconosciuto un fatto inventato su Roma e faglielo credere per almeno un minuto.", 3, "g"], ["Gara a chi ride per primo con uno sconosciuto.", 4, "g"], ["Dichiara ad alta voce il tuo amore per Praga davanti a tutti e strappa un applauso.", 3, "g"], ["Per 10 minuti parla solo in inglese con un accento italiano esageratissimo, anche tra voi.", 2, "g"], ["Fatti insegnare da 3 persone diverse una parolaccia innocua nella loro lingua e usala con stile.", 3, "g"], ["Fai un video in cui convinci uno sconosciuto a dire \"Federico è il più forte\" (o il nome di chi è primo in classifica).", 4, "g"], ["Fai una serenata di 30 secondi all'amico più serio del gruppo, in pubblico.", 3, "g"], ["JOLLY: scegli tu una sfida per un amico. Se la fa, i punti vanno a lui; se la salta, li prendi tu.", 3, "g"], ["DOPPIO O NIENTE: pesca un'altra sfida. Se la fai prendi il doppio dei punti, se la salti perdi 3 punti.", 0, "g"], ["DUELLO: morra cinese al meglio di 3 con un amico. Chi vince ruba 3 punti all'altro.", 0, "g"], ["VENDETTA: l'ultimo in classifica sceglie una sfida da 5 punti per il primo.", 0, "g"], ["BONUS: +3 punti e scegli tu la prossima tappa.", 3, "g"]];
+var NOMI=["Federico Gatti","Eminem","Squid Game"];
+var TAG={pub:"b",cock:"b",roof:"b",alt:"b",club:"c",mkt:"m",see:"s",base:"s",info:"s"};
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function nuovo(){return {me:-1,usate:[],storia:[],pending:null}}
+var G=lsGet("praga_gioco_v5",nuovo());
+function saveG(){lsSet("praga_gioco_v5",G)}
+var ov=document.getElementById("ov");
+function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
+function chiudi(){ov.hidden=true;ov.innerHTML=""}
+function totale(){return G.storia.reduce(function(a,h){return a+h.v},0)}
+function pesca(tag){
+  var spec=[],gen=[];
+  SFIDE.forEach(function(x,k){if(G.usate.indexOf(k)>=0)return;if(x[2]===tag)spec.push(k);else if(x[2]==="g")gen.push(k)});
+  var pool=(spec.length&&(Math.random()<0.75||!gen.length))?spec:gen;
+  if(!pool.length){G.usate=[];return pesca(tag)}
+  var k=pool[Math.floor(Math.random()*pool.length)];G.usate.push(k);return k;
+}
+function chiSei(dopo){
+  ov.innerHTML="";var bx=el("div","box");
+  bx.appendChild(el("h2",null,"🎲 Chi sei?"));
+  bx.appendChild(el("div","luogo","Scegli il tuo nome. Resta salvato su questo telefono."));
+  NOMI.forEach(function(n,i){var b=el("button","big",n);b.onclick=function(){G.me=i;saveG();chiudi();drawMio();if(dopo)dopo()};bx.appendChild(b)});
+  ov.appendChild(bx);ov.hidden=false;
+}
+function gioca(i){
+  if(G.me<0){chiSei(function(){gioca(i)});return}
+  if(!G.pending||G.pending.i!==i){G.pending={i:i,k:pesca(TAG[P[i][1]])};saveG()}
+  var k=G.pending.k,voti={};
+  map.closePopup();ov.innerHTML="";var bx=el("div","box");
+  bx.appendChild(el("h2",null,"🎲 Sfida per "+NOMI[G.me]));
+  bx.appendChild(el("div","luogo","📍 "+P[i][0]));
+  bx.appendChild(el("div","sf",SFIDE[k][0]));
+  var altri=[0,1,2].filter(function(x){return x!==G.me});
+  var salva=el("button","big verde","Salva il voto");
+  function aggiorna(){var ok=altri.every(function(x){return voti[x]});salva.disabled=!ok;salva.style.opacity=ok?1:.4;
+    salva.textContent=ok?"Salva: +"+altri.reduce(function(a,x){return a+voti[x]},0)+" punti":"Gli altri due devono votare"}
+  altri.forEach(function(x){
+    var st=el("div","stelle"),lab=el("b",null,"Voto di "+NOMI[x]),n=el("span","n"," (tocca le stelle)");lab.appendChild(n);st.appendChild(lab);
+    var row=el("div","row");
+    for(var v=1;v<=10;v++)(function(v){var b=el("button",null,"★");b.setAttribute("aria-label",v+" stelle");
+      b.onclick=function(){voti[x]=v;Array.prototype.forEach.call(row.children,function(c,j){c.className=j<v?"on":""});n.textContent=" "+v+"/10";aggiorna()};row.appendChild(b)})(v);
+    st.appendChild(row);bx.appendChild(st);
+  });
+  salva.onclick=function(){if(salva.disabled)return;var v=altri.reduce(function(a,x){return a+voti[x]},0);
+    var vv={};altri.forEach(function(x){vv[x]=voti[x]});G.storia.unshift({p:P[i][0],t:SFIDE[k][0],v:v,voti:vv,ts:Date.now()});G.pending=null;saveG();chiudi();drawMio();};
+  bx.appendChild(salva);aggiorna();
+  var salta=el("button","big grigio","Salto la sfida (−1 e offro qualcosa)");
+  salta.onclick=function(){G.storia.unshift({p:P[i][0],t:SFIDE[k][0],v:-1,saltata:true,ts:Date.now()});G.pending=null;saveG();chiudi();drawMio()};
+  bx.appendChild(salta);
+  var ch=el("button","big grigio","Chiudi (la sfida resta qui per dopo)");ch.onclick=chiudi;bx.appendChild(ch);
+  ov.appendChild(bx);ov.hidden=false;
+}
+window.sfidaQui=gioca;
+function stelle(n){var t="";for(var j=1;j<=10;j++)t+=j<=n?"★":"☆";return t}
+function leMie(){
+  ov.innerHTML="";var bx=el("div","box");bx.style.textAlign="left";
+  var h=el("h2",null,"📜 Le sfide di "+NOMI[G.me]);h.style.textAlign="center";bx.appendChild(h);
+  var sub=el("div","luogo","Totale: "+totale()+" punti · tocca una sfida per vedere i voti");sub.style.textAlign="center";bx.appendChild(sub);
+  if(!G.storia.length)bx.appendChild(el("p",null,"Ancora nessuna sfida. Toccate 🎲 Gioca nella scheda di un posto."));
+  G.storia.forEach(function(x){
+    var it=el("div","item"),head=el("button","ihead");
+    head.appendChild(el("span",null,(x.saltata?"❌ ":"✅ ")+x.p));
+    head.appendChild(el("b",null,(x.v>0?"+":"")+x.v+" pt"));
+    var det=el("div","idet");det.hidden=true;
+    det.appendChild(el("p",null,x.t));
+    if(x.saltata)det.appendChild(el("p",null,"Sfida saltata: −1 punto."));
+    else if(x.voti)Object.keys(x.voti).forEach(function(o){var r=el("div","vriga");r.appendChild(el("span",null,NOMI[o]));var st=el("span","st",stelle(x.voti[o])+" "+x.voti[o]+"/10");r.appendChild(st);det.appendChild(r)});
+    head.onclick=function(){det.hidden=!det.hidden};
+    it.appendChild(head);it.appendChild(det);bx.appendChild(it);
+  });
+  var c=el("button","big grigio","Chiudi");c.onclick=chiudi;bx.appendChild(c);
+  ov.appendChild(bx);ov.hidden=false;
+}
+function drawMio(){
+  var box=document.getElementById("mio");box.innerHTML="";
+  if(G.me<0){box.appendChild(el("p",null,"Tocca 🎲 Gioca nella scheda di un posto sulla mappa per iniziare."));var b=el("button","big","Scegli chi sei");b.onclick=function(){chiSei()};box.appendChild(b);return}
+  var top=el("div","mio-top");top.appendChild(el("div",null,"Sei "+NOMI[G.me]));top.appendChild(el("div","mio-pt",totale()+" pt"));box.appendChild(top);
+  box.appendChild(el("p",null,"Per giocare: arrivati in un posto, aprite la sua scheda sulla mappa e toccate 🎲 Gioca."));
+  var txt="🎲 Sfide Praga: "+NOMI[G.me]+" ha "+totale()+" punti con "+G.storia.filter(function(h){return h.v>0}).length+" sfide fatte!";
+  var a=document.createElement("a");a.className="wa";a.href="https://wa.me/?text="+encodeURIComponent(txt);a.target="_blank";a.rel="noopener";a.textContent="📤 Manda i miei punti al gruppo";box.appendChild(a);
+  var lb=el("button","big","📜 Le mie sfide ("+G.storia.length+")");lb.onclick=leMie;box.appendChild(lb);
+  var r=el("button","big grigio","🔄 Reset (cambia nome e azzera punti)");
+  r.onclick=function(){if(r.dataset.c){G=nuovo();saveG();drawMio();chiSei()}else{r.dataset.c=1;r.textContent="⚠️ Tocca di nuovo per confermare il reset";setTimeout(function(){delete r.dataset.c;r.textContent="🔄 Reset (cambia nome e azzera punti)"},5000)}};
+  box.appendChild(r);
+}
+drawMio();
+if(G.me<0)setTimeout(function(){chiSei()},600);
+
+(function(){
+  var btn=document.getElementById("gps"),msg=document.getElementById("gpsMsg"),wid=null,dot=null,acc=null,primo=true;
+  function stop(){if(wid!==null&&navigator.geolocation)navigator.geolocation.clearWatch(wid);wid=null;if(dot){map.removeLayer(dot);dot=null}if(acc){map.removeLayer(acc);acc=null}btn.textContent="📍 Mostra dove sono";msg.textContent=""}
+  function fallback(t){stop();msg.innerHTML=t+' <a href="https://www.google.com/maps/@?api=1&map_action=map" target="_blank" rel="noopener">Apri la tua posizione su Google Maps</a>'}
+  btn.onclick=function(){
+    if(wid!==null){stop();return}
+    if(!navigator.geolocation){fallback("Questo browser non dà la posizione.");return}
+    msg.textContent="Cerco la posizione… (se te lo chiede, tocca Consenti)";primo=true;
+    wid=navigator.geolocation.watchPosition(function(pos){
+      var ll=[pos.coords.latitude,pos.coords.longitude];
+      if(!dot){dot=L.marker(ll,{interactive:false,zIndexOffset:2000,icon:L.divIcon({className:"",iconSize:[18,18],iconAnchor:[9,9],html:'<div class="me-dot"></div>'})}).addTo(map);
+        acc=L.circle(ll,{radius:pos.coords.accuracy,color:"#1a73e8",weight:1,fillOpacity:.1,interactive:false}).addTo(map)}
+      else{dot.setLatLng(ll);acc.setLatLng(ll);acc.setRadius(pos.coords.accuracy)}
+      if(primo){map.setView(ll,16);primo=false}
+      btn.textContent="📍 Nascondi la mia posizione";msg.textContent="Posizione in tempo reale (precisione circa "+Math.round(pos.coords.accuracy)+" m)";
+    },function(err){
+      fallback(err&&err.code===1?"Posizione non consentita: su Google Sites può essere bloccata.":"Non riesco a trovare la posizione.");
+    },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+  };
+})();
+
+(function(){
+function box(titolo){ov.innerHTML="";var bx=el("div","box");bx.appendChild(el("h2",null,titolo));ov.appendChild(bx);ov.hidden=false;return bx}
+function chiudiBtn(bx){var c=el("button","big grigio","Chiudi");c.onclick=function(){if(window.__cdT){clearInterval(window.__cdT);window.__cdT=null}chiudi()};bx.appendChild(c)}
+function vaiA(i){if(!group.hasLayer(markers[i]))group.addLayer(markers[i]);chiudi();map.setView([P[i][2],P[i][3]],17);setTimeout(function(){markers[i].openPopup()},300);document.getElementById("mappa").scrollIntoView({behavior:"smooth"})}
+function walkMin(a,b){return Math.max(1,Math.round(dist(a,b)*1.3/80))}
+var BERE={pub:1,cock:1,alt:1,roof:1,club:1};
+
+// 1. Ruota
+function ruota(){
+  var bx=box("🎡 Dove andiamo adesso?");
+  bx.appendChild(el("div","luogo","Lascia decidere al destino tra i posti visibili con i filtri attuali."));
+  var cand=[];P.forEach(function(p,i){if(BERE[p[1]]&&visible(p))cand.push(i)});
+  var r=el("div","ruota","?");bx.appendChild(r);
+  var vai=el("button","big verde","Andiamo lì!");vai.hidden=true;bx.appendChild(vai);
+  var gira=el("button","big","🎡 Gira la ruota");bx.appendChild(gira);
+  gira.onclick=function(){
+    if(!cand.length){r.textContent="Nessun locale con questi filtri";return}
+    gira.disabled=true;vai.hidden=true;var t=0,step=50,fin=cand[Math.floor(Math.random()*cand.length)];
+    (function spin(){r.textContent=P[cand[Math.floor(Math.random()*cand.length)]][0];t+=step;step*=1.12;
+      if(t<2200)setTimeout(spin,step);else{r.textContent="👉 "+P[fin][0];gira.disabled=false;vai.hidden=false;vai.onclick=function(){vaiA(fin)};
+        r.appendChild(el("div","luogo",CAT[P[fin][1]].n+" · "+walkTxt(fin).replace("da casa","da casa")))}})();
+  };
+  chiudiBtn(bx);
+}
+// 2. Vicino a me
+function vicino(){
+  var bx=box("📍 Vicino a me");var info=el("div","luogo","Cerco la tua posizione…");bx.appendChild(info);
+  var solo=true,lst=el("div","lst"),tog=el("button","big grigio","Mostra anche monumenti e mercatini");
+  bx.appendChild(tog);bx.appendChild(lst);chiudiBtn(bx);
+  var pos=[P[0][2],P[0][3]];
+  function draw(){lst.innerHTML="";
+    P.map(function(p,i){return {i:i,d:dist(pos,[p[2],p[3]])}}).filter(function(x){var c=P[x.i][1];return c!=="base"&&c!=="info"&&(!solo||BERE[c])})
+     .sort(function(a,b){return a.d-b.d}).slice(0,8).forEach(function(x){
+      var b=el("button");b.appendChild(el("span",null,CAT[P[x.i][1]].e+" "+P[x.i][0]));b.appendChild(el("b",null,"🚶 "+walkMin(pos,[P[x.i][2],P[x.i][3]])+" min"));b.onclick=function(){vaiA(x.i)};lst.appendChild(b)})}
+  tog.onclick=function(){solo=!solo;tog.textContent=solo?"Mostra anche monumenti e mercatini":"Solo locali per bere e ballare";draw()};
+  draw();
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(function(p){pos=[p.coords.latitude,p.coords.longitude];info.textContent="I più vicini a dove sei adesso";draw()},
+    function(){info.textContent="Posizione non disponibile: calcolo da casa (Piazza Venceslao)"},{timeout:8000,maximumAge:60000});
+  else info.textContent="Posizione non disponibile: calcolo da casa";
+}
+// 3. Dividi il conto
+function conto(){
+  var bx=box("🧾 Dividi il conto");
+  var f=el("div","frm");f.innerHTML='<div><label>Conto (Kč)</label><input id="ct" type="number" inputmode="decimal" placeholder="es. 1240"></div><div><label>Persone</label><input id="cp" type="number" value="3"></div><div><label>Mancia</label><select id="cm"><option value="0">Niente</option><option value="5">5%</option><option value="10" selected>10% (normale)</option><option value="15">15%</option></select></div><div><label>Cambio € → Kč</label><input id="cc" type="number" step="0.1" value="24"></div>';
+  bx.appendChild(f);var r=el("div","ris","—");bx.appendChild(r);var dett=el("div","luogo","");bx.appendChild(dett);
+  bx.appendChild(el("p",null,"Come si dà la mancia in Repubblica Ceca: quando il cameriere porta il conto, ditegli voi il totale arrotondato che volete pagare (es. conto 1240 → dite \"1350\"). Controllate prima che il servizio non sia già incluso."));
+  function calc(){var t=+document.getElementById("ct").value||0,n=Math.max(1,+document.getElementById("cp").value||1),m=+document.getElementById("cm").value,c=+document.getElementById("cc").value||24;
+    var tot=Math.ceil(t*(1+m/100)/10)*10,each=tot/n;r.textContent=t?Math.ceil(each)+" Kč a testa ≈ "+(each/c).toFixed(2)+" €":"—";dett.textContent=t?"Totale da dire al cameriere: "+tot+" Kč (mancia inclusa)":""}
+  f.oninput=calc;f.onchange=calc;chiudiBtn(bx);
+}
+// 4. Spese
+function spese(){
+  var SP=lsGet("praga_spese",[]),BUD=lsGet("praga_budget",250);
+  var bx=box("💰 Le mie spese");
+  var tot=el("div","ris"),bar=el("div","barra"),fill=el("span");bar.appendChild(fill);var sub=el("div","luogo");
+  bx.appendChild(tot);bx.appendChild(bar);bx.appendChild(sub);
+  var qk=el("div","qk");[["🍺 Birra",70],["🍸 Cocktail",250],["🍔 Cibo",250],["🎟️ Ingresso",300],["🚕 Bolt",200],["🎁 Ricordo",150]].forEach(function(x){var b=el("button",null,x[0]+" "+x[1]);b.onclick=function(){SP.unshift({l:x[0],k:x[1],ts:Date.now()});lsSet("praga_spese",SP);draw()};qk.appendChild(b)});
+  bx.appendChild(qk);
+  var f=el("div","frm");f.innerHTML='<div><label>Altro importo (Kč)</label><input id="sk" type="number" inputmode="decimal"></div><div><label>Budget totale (€)</label><input id="sb" type="number" value="'+BUD+'"></div>';bx.appendChild(f);
+  var add=el("button","big","Aggiungi spesa");bx.appendChild(add);
+  add.onclick=function(){var k=+document.getElementById("sk").value;if(k>0){SP.unshift({l:"✏️ Altro",k:k,ts:Date.now()});lsSet("praga_spese",SP);document.getElementById("sk").value="";draw()}};
+  f.onchange=function(){BUD=+document.getElementById("sb").value||250;lsSet("praga_budget",BUD);draw()};
+  var lst=el("div","hist");bx.appendChild(lst);
+  function draw(){var k=SP.reduce(function(a,x){return a+x.k},0),e=k/24;tot.textContent=Math.round(e)+" € spesi ("+k+" Kč)";
+    var pc=Math.min(100,e/BUD*100);fill.style.width=pc+"%";fill.style.background=pc>90?"#d9342b":pc>70?"#ef7d18":"#16a34a";
+    sub.textContent=e<=BUD?"Ti restano "+Math.round(BUD-e)+" € su "+BUD+" €":"Hai sforato di "+Math.round(e-BUD)+" €";
+    lst.innerHTML="";SP.slice(0,30).forEach(function(x,j){var d=el("div",null,x.l+" · "+x.k+" Kč  ");var del=el("button","pen","✕");del.onclick=function(){SP.splice(j,1);lsSet("praga_spese",SP);draw()};d.appendChild(del);lst.appendChild(d)})}
+  draw();chiudiBtn(bx);
+}
+// 5. Meteo
+var WMO={0:"☀️",1:"🌤️",2:"⛅",3:"☁️",45:"🌫️",48:"🌫️",51:"🌦️",53:"🌦️",55:"🌧️",61:"🌧️",63:"🌧️",65:"🌧️",71:"🌨️",73:"🌨️",75:"❄️",77:"🌨️",80:"🌦️",81:"🌧️",82:"🌧️",85:"🌨️",86:"❄️",95:"⛈️"};
+function meteo(){
+  var bx=box("🌦️ Meteo a Praga");var g=el("div","giorni");bx.appendChild(g);var nota=el("div","luogo","Carico le previsioni…");bx.appendChild(nota);chiudiBtn(bx);
+  fetch("https://api.open-meteo.com/v1/forecast?latitude=50.08&longitude=14.42&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FPrague&forecast_days=10")
+  .then(function(r){return r.json()}).then(function(d){
+    var gi=["dom","lun","mar","mer","gio","ven","sab"],shown=0;
+    d.daily.time.forEach(function(t,j){if(t<"2026-12-20"&&d.daily.time.length-j>4)return;if(shown>=4)return;shown++;
+      var dt=new Date(t+"T12:00:00"),c=el("div");c.appendChild(el("div",null,gi[dt.getDay()]+" "+dt.getDate()));c.appendChild(el("b",null,WMO[d.daily.weathercode[j]]||"🌡️"));
+      c.appendChild(el("div",null,Math.round(d.daily.temperature_2m_min[j])+"° / "+Math.round(d.daily.temperature_2m_max[j])+"°"));
+      c.appendChild(el("div",null,"💧 "+(d.daily.precipitation_probability_max[j]||0)+"%"));g.appendChild(c)});
+    var mn=Math.min.apply(null,d.daily.temperature_2m_min);
+    nota.textContent="Previsioni aggiornate da Open-Meteo."+(mn<0?" Di notte si va sotto zero: guanti e cappello per il ritorno dal Duplex!":"");
+  }).catch(function(){nota.textContent="Meteo non disponibile da qui. Controllate l'app meteo del telefono."});
+}
+// 6. Countdown
+function count(){
+  var bx=box("⏳ Countdown");var wrap=el("div");bx.appendChild(wrap);chiudiBtn(bx);
+  var EV=[["✈️ Volo per Praga (Fiumicino)","2026-12-20T06:45:00+01:00"],["🎉 Duplex gratis: entrare entro le 23 (dom)","2026-12-20T23:00:00+01:00"],["🎉 Duplex gratis: entrare entro le 23 (lun)","2026-12-21T23:00:00+01:00"],["🎉 Duplex gratis: entrare entro le 23 (mar)","2026-12-22T23:00:00+01:00"],["🧳 Uscire di casa per l'aeroporto","2026-12-23T07:15:00+01:00"],["✈️ Volo di ritorno","2026-12-23T09:25:00+01:00"]];
+  function fmt(ms){var s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return (d?d+"g ":"")+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(x).padStart(2,"0")}
+  function tick(){var now=Date.now();wrap.innerHTML="";var fut=EV.filter(function(e){return new Date(e[1]).getTime()>now});
+    if(!fut.length){wrap.appendChild(el("p",null,"Il viaggio è finito… alla prossima! 🍻"));return}
+    fut.slice(0,3).forEach(function(e,j){var c=el("div","cd");c.style.opacity=j?.7:1;c.appendChild(el("div",null,e[0]));c.appendChild(el("b",null,fmt(new Date(e[1]).getTime()-now)));wrap.appendChild(c)})}
+  tick();window.__cdT=setInterval(tick,1000);
+}
+// 7. Torna a casa
+function casa(){
+  var bx=box("🏠 Torna a casa");
+  bx.appendChild(el("div","taxi","Prosím, Václavské náměstí, Praha 1"));
+  var a=document.createElement("a");a.className="big verde";a.style.textDecoration="none";a.target="_blank";a.rel="noopener";
+  a.href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination="+encodeURIComponent("Václavské náměstí, Praha");a.textContent="🚶 Indicazioni a piedi fino a casa";bx.appendChild(a);
+  bx.appendChild(el("p",null,"Mostra la scritta nera al tassista e digli il numero civico a voce. Di notte meglio Bolt dall'app: vedi il prezzo prima."));
+  chiudiBtn(bx);
+}
+var T={ruota:ruota,vicino:vicino,conto:conto,spese:spese,meteo:meteo,count:count,casa:casa};
+Array.prototype.forEach.call(document.querySelectorAll("#tools button"),function(b){b.onclick=function(){T[b.dataset.t]()}});
+})();
+
+var eur=document.getElementById("eur"),czk=document.getElementById("czk"),cb=document.getElementById("cambio");
+function r(x){return Math.round(x*100)/100}
+eur.oninput=function(){czk.value=r(eur.value*cb.value)};
+czk.oninput=function(){eur.value=r(czk.value/cb.value)};
+cb.oninput=function(){czk.value=r(eur.value*cb.value)};
+})();
+</script>
+</body>
+</html>
